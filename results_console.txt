@@ -1,0 +1,45 @@
+Data: 330 members, averages over the last 3 months; average extras spend $26.01/month
+Split (seed 42): 231 train / 99 test
+Features: ['age', 'visits_per_month', 'avg_visit_minutes', 'classes_per_month', 'months_member', 'monthly_extras_spend']; left out: member_id
+
+=== Elbow: within-group spread (sum of squared distances, scaled units) ===
+ k  train spread  test spread (train centers)  train drop vs k-1  test drop vs k-1
+ 1       1,386.0                        600.7                NaN               NaN
+ 2         950.3                        403.6              435.7             197.1
+ 3         611.5                        284.2              338.7             119.4
+ 4         336.0                        150.0              275.5             134.2
+ 5         310.5                        141.4               25.5               8.6
+ 6         286.5                        132.5               24.0               8.9
+ 7         269.6                        127.9               16.9               4.6
+ 8         254.5                        125.7               15.0               2.2
+test members: spread 600.7 at k = 1 (baseline) vs 150.0 at k = 4: 75% lower
+
+=== k = 4 segment centers (average member, original units; fitted on training members) ===
+       segment  age  visits_per_month  avg_visit_minutes  classes_per_month  months_member  monthly_extras_spend  train members
+      Drifters 27.3               3.0               40.7                0.9            5.8                   9.0             46
+Steady seniors 64.2              12.0               46.5                3.9           57.8                  17.4             45
+  Gym regulars 33.2              16.0               64.5                0.9           30.3                  24.9             79
+Class spenders 42.6               9.4               55.1                7.0           24.0                  47.3             61
+
+=== Decision: credit a segment if more than 67% of its training members spend under $20 (break-even: +$5 each vs $-10 each) ===
+Drifters        share under $20: 83% -> CREDIT
+Steady seniors  share under $20: 60% -> no credit
+Gym regulars    share under $20: 39% -> no credit
+Class spenders  share under $20: 2% -> no credit
+new member {'age': 30, 'visits_per_month': 4, 'avg_visit_minutes': 42, 'classes_per_month': 1, 'months_member': 5, 'monthly_extras_spend': 10} -> Drifters, gets the credit
+
+=== Segment table, all 330 members (train + test) ===
+                members  age  visits  minutes  classes  months  extras_avg  extras_median  share_under_20  net_if_credited  credit
+segment_name                                                                                                                      
+Class spenders       91 41.9     9.1     55.4      6.9    22.9        46.9           47.0             0.0           -895.0   False
+Drifters             70 27.6     3.1     40.4      0.9     6.3         9.3            7.5             0.8            185.0    True
+Gym regulars        109 33.3    16.0     64.4      0.9    29.9        24.6           24.0             0.4           -445.0   False
+Steady seniors       60 64.0    12.0     47.0      3.9    58.7        16.4           16.0             0.6            -45.0   False
+
+=== Monthly net from the credit, member by member, all 330 members ===
+baseline (credit to all 330): $-1,200/month (140 under $20 at +$5, 190 at or over $20 at -$10)
+v1 (credit only to Drifters, 70 members): $185/month (59 under $20, 11 at or over)
+difference: $1,385/month, $16,620/year; credits sent 70 instead of 330
+(for reference: crediting exactly the under-$20 members would make $700/month)
+
+Wrote results/elbow.png, elbow.csv, centers.csv, assignments.csv, segments.csv
